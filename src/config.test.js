@@ -13,6 +13,8 @@ function inputs(overrides = {}) {
     "local-port": "",
     "expires-in-seconds": "900",
     "platformd-version": "1.2.3",
+    "connection-url": "",
+    "connection-env": "",
     ...overrides,
   };
   return (name) => values[name] || "";
@@ -29,6 +31,8 @@ test("reads a complete service tunnel configuration", () => {
     localPort: 8080,
     expiresInSeconds: 900,
     version: "1.2.3",
+    connectionUrl: "",
+    connectionEnv: "",
     target: { os: "linux", arch: "amd64" },
   });
 });
@@ -74,4 +78,45 @@ test("normalizes stable versions and rejects mutable or prerelease tags", () => 
 test("rejects unsupported runner targets", () => {
   assert.throws(() => resolveTarget("win32", "x64"), /unsupported runner platform/);
   assert.throws(() => resolveTarget("linux", "ia32"), /unsupported runner platform/);
+});
+
+test("selects the standard connection environment for managed resources", () => {
+  const postgres = readConfig(
+    inputs({
+      "resource-kind": "postgres",
+      "connection-url": "postgresql://app:secret@database:5432/app",
+    }),
+  );
+  assert.equal(postgres.connectionEnv, "POSTGRES_URL");
+
+  const redis = readConfig(
+    inputs({
+      "resource-kind": "redis",
+      "connection-url": "rediss://default:secret@redis:6379",
+      "connection-env": "CACHE_URL",
+    }),
+  );
+  assert.equal(redis.connectionEnv, "CACHE_URL");
+});
+
+test("rejects connection export inputs that cannot be applied safely", () => {
+  assert.throws(
+    () => readConfig(inputs({ "resource-kind": "service", "connection-url": "tcp://service:8080" })),
+    /supported only for postgres and redis/,
+  );
+  assert.throws(
+    () => readConfig(inputs({ "connection-env": "POSTGRES_URL" })),
+    /connection-env requires connection-url/,
+  );
+  assert.throws(
+    () =>
+      readConfig(
+        inputs({
+          "resource-kind": "postgres",
+          "connection-url": "postgres://database/app",
+          "connection-env": "INVALID-NAME",
+        }),
+      ),
+    /valid environment variable name/,
+  );
 });

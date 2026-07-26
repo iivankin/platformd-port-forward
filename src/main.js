@@ -1,6 +1,7 @@
 const core = require("./github-actions");
 const { tmpdir } = require("node:os");
 const { readConfig } = require("./config");
+const { forwardedConnection } = require("./connection-url");
 const { createPortForward, downloadForward } = require("./platformd");
 const { removeWorkDir, startForward, stopForward, waitForReady } = require("./forward-process");
 
@@ -10,6 +11,11 @@ async function run() {
   try {
     const config = readConfig((name) => core.getInput(name));
     core.setSecret(config.token);
+    const connection = forwardedConnection(config);
+    if (connection) {
+      core.setSecret(config.connectionUrl);
+      core.setSecret(connection.url);
+    }
 
     core.info(`Downloading platformd-forward ${config.version} for ${config.target.os}/${config.target.arch}`);
     const downloaded = await downloadForward(config);
@@ -33,6 +39,10 @@ async function run() {
     core.setOutput("host", "127.0.0.1");
     core.setOutput("port", String(config.localPort));
     core.setOutput("expires-at", grant.expiresAt);
+    if (connection) {
+      core.exportVariable(connection.environment, connection.url);
+      core.info(`Exported tunneled connection as ${connection.environment}`);
+    }
     core.info(`Forwarding 127.0.0.1:${config.localPort} to ${config.resourceKind}/${config.resourceId}`);
   } catch (error) {
     if (pid) {

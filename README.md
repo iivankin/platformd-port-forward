@@ -21,16 +21,11 @@ jobs:
           resource-id: database
           port: 5432
           local-port: 15432
+          connection-url: ${{ secrets.POSTGRES_URL }}
 
       - name: Use database
-        env:
-          PGPASSWORD: ${{ secrets.DATABASE_PASSWORD }}
         run: |
-          psql \
-            --host '${{ steps.database.outputs.host }}' \
-            --port '${{ steps.database.outputs.port }}' \
-            --username app \
-            app
+          bun run migrate
 ```
 
 The action downloads the matching `platformd-forward` release, verifies it
@@ -54,6 +49,13 @@ Pass secrets through GitHub Actions secrets, not literal workflow values.
 | `local-port` | no | target port | localhost TCP port |
 | `expires-in-seconds` | no | `3600` | ticket lifetime, from 60 to 28800 seconds |
 | `platformd-version` | no | `latest` | exact stable helper version or `latest` |
+| `connection-url` | no | | PostgreSQL or Redis URL to route through the tunnel |
+| `connection-env` | no | kind default | exported variable name |
+
+When `connection-url` is set, the action preserves its credentials, database,
+query, and protocol, replaces only the host and port, masks both URL values,
+and exports the result to later steps. PostgreSQL defaults to `POSTGRES_URL`;
+Redis defaults to `REDIS_URL`. Use `connection-env` to override the name.
 
 For reproducible workflows, set `platformd-version` to an exact release and pin
 the action itself to a full commit SHA. The `v1` tag is convenient but mutable.

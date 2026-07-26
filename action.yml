@@ -36,6 +36,12 @@ inputs:
     description: Exact platformd-forward release version, or latest.
     required: false
     default: latest
+  connection-url:
+    description: PostgreSQL or Redis URL to rewrite through the tunnel and export.
+    required: false
+  connection-env:
+    description: Exported environment variable name. Defaults to POSTGRES_URL or REDIS_URL.
+    required: false
 
 outputs:
   host:

@@ -9,6 +9,11 @@ function getState(name) {
   return process.env[`STATE_${name}`] || "";
 }
 
+function exportVariable(name, value) {
+  process.env[name] = String(value);
+  writeValue("GITHUB_ENV", "set-env", name, value);
+}
+
 function saveState(name, value) {
   writeValue("GITHUB_STATE", "save-state", name, value);
 }
@@ -64,6 +69,7 @@ function escapeProperty(value) {
 }
 
 module.exports = {
+  exportVariable,
   getInput,
   getState,
   info,
