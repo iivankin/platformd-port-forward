@@ -1,0 +1,52 @@
+name: platformd port forward
+description: Open a short-lived localhost TCP tunnel to a platformd resource.
+author: Ilya Ivankin
+
+branding:
+  icon: arrow-right-circle
+  color: red
+
+inputs:
+  url:
+    description: Base URL of the platformd automation API, for example https://api.example.com.
+    required: true
+  token:
+    description: platformd admin API token.
+    required: true
+  project-id:
+    description: Project containing the target resource.
+    required: true
+  resource-kind:
+    description: Target resource kind. Must be service, postgres, or redis.
+    required: true
+  resource-id:
+    description: Target resource ID.
+    required: true
+  port:
+    description: TCP port exposed by the target resource.
+    required: true
+  local-port:
+    description: Localhost TCP port. Defaults to port.
+    required: false
+  expires-in-seconds:
+    description: Ticket lifetime from 60 to 28800 seconds.
+    required: false
+    default: "3600"
+  platformd-version:
+    description: Exact platformd-forward release version, or latest.
+    required: false
+    default: latest
+
+outputs:
+  host:
+    description: Local tunnel host. Always 127.0.0.1.
+  port:
+    description: Local tunnel port.
+  expires-at:
+    description: RFC 3339 ticket expiration time.
+
+runs:
+  using: node24
+  main: dist/index.js
+  post: dist/cleanup/index.js
+  post-if: always()
