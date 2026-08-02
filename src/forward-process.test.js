@@ -29,7 +29,7 @@ test("starts, observes, and stops the detached forward process", async (t) => {
 
   const forward = await startForward({
     binaryPath: fakeForward,
-    websocketUrl: "wss://api.example.com/api/v1/port-forward",
+    websocketUrl: "wss://admin.example.com/public/api/v1/port-forward",
     ticket: "pft_secret",
     localPort: 15432,
     workDir,

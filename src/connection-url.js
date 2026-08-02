@@ -8,6 +8,9 @@ function forwardedConnection(config) {
     return null;
   }
   let url;
+  if (config.resourceKind !== "postgres" && config.resourceKind !== "redis") {
+    throw new Error("connection-url is supported only for postgres and redis");
+  }
   try {
     url = new URL(config.connectionUrl);
   } catch {
@@ -20,7 +23,9 @@ function forwardedConnection(config) {
   }
   url.hostname = "127.0.0.1";
   url.port = String(config.localPort);
-  return { environment: config.connectionEnv, url: url.toString() };
+  const environment =
+    config.connectionEnv || (config.resourceKind === "postgres" ? "POSTGRES_URL" : "REDIS_URL");
+  return { environment, url: url.toString() };
 }
 
 module.exports = { forwardedConnection };

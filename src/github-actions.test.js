@@ -7,11 +7,11 @@ const test = require("node:test");
 const { exportVariable, getInput, getState, saveState, setOutput } = require("./github-actions");
 
 test("reads action inputs and post-action state", () => {
-  process.env["INPUT_PROJECT-ID"] = " project ";
+  process.env.INPUT_PROJECT = " project ";
   process.env["STATE_forward-pid"] = "123";
-  assert.equal(getInput("project-id"), "project");
+  assert.equal(getInput("project"), "project");
   assert.equal(getState("forward-pid"), "123");
-  delete process.env["INPUT_PROJECT-ID"];
+  delete process.env.INPUT_PROJECT;
   delete process.env["STATE_forward-pid"];
 });
 

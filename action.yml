@@ -8,19 +8,16 @@ branding:
 
 inputs:
   url:
-    description: Base URL of the platformd automation API, for example https://api.example.com.
+    description: HTTPS origin of the platformd admin hostname, for example https://admin.example.com.
     required: true
   token:
     description: platformd admin API token.
     required: true
-  project-id:
-    description: Project containing the target resource.
+  project:
+    description: Name of the project containing the target resource.
     required: true
-  resource-kind:
-    description: Target resource kind. Must be service, postgres, or redis.
-    required: true
-  resource-id:
-    description: Target resource ID.
+  resource:
+    description: Name of the target service, PostgreSQL, or Redis resource.
     required: true
   port:
     description: TCP port exposed by the target resource.
@@ -40,7 +37,7 @@ inputs:
     description: PostgreSQL or Redis URL to rewrite through the tunnel and export.
     required: false
   connection-env:
-    description: Exported environment variable name. Defaults to POSTGRES_URL or REDIS_URL.
+    description: Exported environment variable name. Defaults from the resource kind detected by platformd.
     required: false
 
 outputs:

@@ -6,14 +6,13 @@ const { join } = require("node:path");
 const test = require("node:test");
 const { createPortForward, downloadForward, validWebSocketUrl, verifyChecksum } = require("./platformd");
 
-test("creates a ticket using the platformd automation API", async () => {
+test("creates a ticket using the platformd public API", async () => {
   let request;
   const config = {
-    baseUrl: "https://api.example.com",
+    baseUrl: "https://admin.example.com",
     token: "admin-token",
-    projectId: "project with space",
-    resourceKind: "postgres",
-    resourceId: "database",
+    project: "project-name",
+    resource: "database-name",
     port: 5432,
     localPort: 15432,
     expiresInSeconds: 900,
@@ -23,8 +22,11 @@ test("creates a ticket using the platformd automation API", async () => {
     return new Response(
       JSON.stringify({
         ticket: "pft_ticket",
+        project: "project-name",
+        resource: "database-name",
+        resourceKind: "postgres",
         expiresAt: "2026-07-26T12:00:00Z",
-        instructions: { websocketUrl: "wss://api.example.com/api/v1/port-forward" },
+        instructions: { websocketUrl: "wss://admin.example.com/public/api/v1/port-forward" },
       }),
       { status: 201, headers: { "content-type": "application/json" } },
     );
@@ -32,7 +34,7 @@ test("creates a ticket using the platformd automation API", async () => {
 
   assert.equal(
     request.url,
-    "https://api.example.com/api/v1/projects/project%20with%20space/resources/postgres/database/port-forwards",
+    "https://admin.example.com/public/api/v1/projects/project-name/resources/database-name/port-forwards",
   );
   assert.equal(request.options.headers.authorization, "Bearer admin-token");
   assert.deepEqual(JSON.parse(request.options.body), {
@@ -42,18 +44,18 @@ test("creates a ticket using the platformd automation API", async () => {
   });
   assert.deepEqual(grant, {
     ticket: "pft_ticket",
-    websocketUrl: "wss://api.example.com/api/v1/port-forward",
+    websocketUrl: "wss://admin.example.com/public/api/v1/port-forward",
     expiresAt: "2026-07-26T12:00:00Z",
+    resourceKind: "postgres",
   });
 });
 
 test("reports a safe API error without returning the response body", async () => {
   const config = {
-    baseUrl: "https://api.example.com",
+    baseUrl: "https://admin.example.com",
     token: "admin-token",
-    projectId: "project",
-    resourceKind: "service",
-    resourceId: "backend",
+    project: "project",
+    resource: "backend",
     port: 8080,
     localPort: 8080,
     expiresInSeconds: 900,
@@ -72,10 +74,13 @@ test("reports a safe API error without returning the response body", async () =>
 });
 
 test("validates the fixed WSS endpoint", () => {
-  assert.equal(validWebSocketUrl("wss://api.example.com/api/v1/port-forward"), true);
-  assert.equal(validWebSocketUrl("ws://api.example.com/api/v1/port-forward"), false);
-  assert.equal(validWebSocketUrl("wss://api.example.com/other"), false);
-  assert.equal(validWebSocketUrl("wss://api.example.com/api/v1/port-forward?ticket=secret"), false);
+  assert.equal(validWebSocketUrl("wss://admin.example.com/public/api/v1/port-forward"), true);
+  assert.equal(validWebSocketUrl("ws://admin.example.com/public/api/v1/port-forward"), false);
+  assert.equal(validWebSocketUrl("wss://admin.example.com/other"), false);
+  assert.equal(
+    validWebSocketUrl("wss://admin.example.com/public/api/v1/port-forward?ticket=secret"),
+    false,
+  );
 });
 
 test("verifies the exact release asset checksum", () => {

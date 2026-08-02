@@ -11,10 +11,8 @@ async function run() {
   try {
     const config = readConfig((name) => core.getInput(name));
     core.setSecret(config.token);
-    const connection = forwardedConnection(config);
-    if (connection) {
+    if (config.connectionUrl) {
       core.setSecret(config.connectionUrl);
-      core.setSecret(connection.url);
     }
 
     core.info(`Downloading platformd-forward ${config.version} for ${config.target.os}/${config.target.arch}`);
@@ -24,6 +22,10 @@ async function run() {
 
     const grant = await createPortForward(config);
     core.setSecret(grant.ticket);
+    const connection = forwardedConnection({ ...config, resourceKind: grant.resourceKind });
+    if (connection) {
+      core.setSecret(connection.url);
+    }
 
     const forward = await startForward({
       binaryPath: downloaded.binaryPath,
@@ -43,7 +45,7 @@ async function run() {
       core.exportVariable(connection.environment, connection.url);
       core.info(`Exported tunneled connection as ${connection.environment}`);
     }
-    core.info(`Forwarding 127.0.0.1:${config.localPort} to ${config.resourceKind}/${config.resourceId}`);
+    core.info(`Forwarding 127.0.0.1:${config.localPort} to ${grant.resourceKind} ${config.project}/${config.resource}`);
   } catch (error) {
     if (pid) {
       await stopForward(pid).catch(() => {});

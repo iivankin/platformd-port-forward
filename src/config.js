@@ -1,12 +1,10 @@
-const SUPPORTED_RESOURCE_KINDS = new Set(["service", "postgres", "redis"]);
 const STABLE_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 function readConfig(getInput, platform = process.platform, architecture = process.arch) {
   const url = requiredInput(getInput, "url");
   const token = requiredInput(getInput, "token");
-  const projectId = requiredInput(getInput, "project-id");
-  const resourceKind = requiredInput(getInput, "resource-kind");
-  const resourceId = requiredInput(getInput, "resource-id");
+  const project = requiredInput(getInput, "project");
+  const resource = requiredInput(getInput, "resource");
   const port = parseInteger(requiredInput(getInput, "port"), "port", 1, 65535);
   const localPortInput = getInput("local-port").trim();
   const localPort = localPortInput
@@ -19,12 +17,8 @@ function readConfig(getInput, platform = process.platform, architecture = proces
     28800,
   );
 
-  if (!SUPPORTED_RESOURCE_KINDS.has(resourceKind)) {
-    throw new Error("resource-kind must be service, postgres, or redis");
-  }
   const connectionUrl = getInput("connection-url").trim();
-  const connectionEnv = resolveConnectionEnvironment(
-    resourceKind,
+  const connectionEnv = validateConnectionEnvironment(
     connectionUrl,
     getInput("connection-env").trim(),
   );
@@ -32,9 +26,8 @@ function readConfig(getInput, platform = process.platform, architecture = proces
   return {
     baseUrl: normalizeBaseUrl(url),
     token,
-    projectId,
-    resourceKind,
-    resourceId,
+    project,
+    resource,
     port,
     localPort,
     expiresInSeconds,
@@ -105,22 +98,17 @@ function resolveTarget(platform, architecture) {
   return { os, arch };
 }
 
-function resolveConnectionEnvironment(resourceKind, connectionUrl, requestedEnvironment) {
+function validateConnectionEnvironment(connectionUrl, requestedEnvironment) {
   if (!connectionUrl) {
     if (requestedEnvironment) {
       throw new Error("connection-env requires connection-url");
     }
     return "";
   }
-  if (resourceKind !== "postgres" && resourceKind !== "redis") {
-    throw new Error("connection-url is supported only for postgres and redis");
-  }
-  const environment =
-    requestedEnvironment || (resourceKind === "postgres" ? "POSTGRES_URL" : "REDIS_URL");
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(environment)) {
+  if (requestedEnvironment && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(requestedEnvironment)) {
     throw new Error("connection-env must be a valid environment variable name");
   }
-  return environment;
+  return requestedEnvironment;
 }
 
 module.exports = {
@@ -128,6 +116,6 @@ module.exports = {
   normalizeVersion,
   parseInteger,
   readConfig,
-  resolveConnectionEnvironment,
+  validateConnectionEnvironment,
   resolveTarget,
 };

@@ -4,11 +4,10 @@ const { normalizeBaseUrl, normalizeVersion, readConfig, resolveTarget } = requir
 
 function inputs(overrides = {}) {
   const values = {
-    url: "https://api.example.com",
+    url: "https://admin.example.com",
     token: "secret",
-    "project-id": "project",
-    "resource-kind": "service",
-    "resource-id": "backend",
+    project: "shop",
+    resource: "backend",
     port: "8080",
     "local-port": "",
     "expires-in-seconds": "900",
@@ -22,11 +21,10 @@ function inputs(overrides = {}) {
 
 test("reads a complete service tunnel configuration", () => {
   assert.deepEqual(readConfig(inputs(), "linux", "x64"), {
-    baseUrl: "https://api.example.com",
+    baseUrl: "https://admin.example.com",
     token: "secret",
-    projectId: "project",
-    resourceKind: "service",
-    resourceId: "backend",
+    project: "shop",
+    resource: "backend",
     port: 8080,
     localPort: 8080,
     expiresInSeconds: 900,
@@ -50,17 +48,16 @@ test("accepts an explicit local port and latest helper", () => {
 
 test("rejects unsafe API URLs", () => {
   for (const value of [
-    "http://api.example.com",
-    "https://user:password@api.example.com",
-    "https://api.example.com/base",
+    "http://admin.example.com",
+    "https://user:password@admin.example.com",
+    "https://admin.example.com/base",
     "not a URL",
   ]) {
     assert.throws(() => normalizeBaseUrl(value), /valid HTTPS origin/);
   }
 });
 
-test("rejects unsupported resource kinds and invalid ranges", () => {
-  assert.throws(() => readConfig(inputs({ "resource-kind": "database" })), /resource-kind/);
+test("rejects invalid ranges", () => {
   assert.throws(() => readConfig(inputs({ port: "0" })), /port must be an integer/);
   assert.throws(
     () => readConfig(inputs({ "expires-in-seconds": "28801" })),
@@ -80,30 +77,17 @@ test("rejects unsupported runner targets", () => {
   assert.throws(() => resolveTarget("linux", "ia32"), /unsupported runner platform/);
 });
 
-test("selects the standard connection environment for managed resources", () => {
-  const postgres = readConfig(
+test("accepts connection URL options before platformd detects the kind", () => {
+  const config = readConfig(
     inputs({
-      "resource-kind": "postgres",
-      "connection-url": "postgresql://app:secret@database:5432/app",
-    }),
-  );
-  assert.equal(postgres.connectionEnv, "POSTGRES_URL");
-
-  const redis = readConfig(
-    inputs({
-      "resource-kind": "redis",
       "connection-url": "rediss://default:secret@redis:6379",
       "connection-env": "CACHE_URL",
     }),
   );
-  assert.equal(redis.connectionEnv, "CACHE_URL");
+  assert.equal(config.connectionEnv, "CACHE_URL");
 });
 
 test("rejects connection export inputs that cannot be applied safely", () => {
-  assert.throws(
-    () => readConfig(inputs({ "resource-kind": "service", "connection-url": "tcp://service:8080" })),
-    /supported only for postgres and redis/,
-  );
   assert.throws(
     () => readConfig(inputs({ "connection-env": "POSTGRES_URL" })),
     /connection-env requires connection-url/,
@@ -112,7 +96,6 @@ test("rejects connection export inputs that cannot be applied safely", () => {
     () =>
       readConfig(
         inputs({
-          "resource-kind": "postgres",
           "connection-url": "postgres://database/app",
           "connection-env": "INVALID-NAME",
         }),

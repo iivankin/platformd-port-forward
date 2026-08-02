@@ -3,18 +3,19 @@ const { chmod, mkdir, mkdtemp, rm, writeFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { tmpdir } = require("node:os");
 
-const FORWARD_ENDPOINT = "/api/v1/port-forward";
+const FORWARD_ENDPOINT = "/public/api/v1/port-forward";
 const RELEASES_URL = "https://github.com/iivankin/platformd/releases";
+const SUPPORTED_RESOURCE_KINDS = new Set(["service", "postgres", "redis"]);
 
 async function createPortForward(config, fetchImplementation = fetch) {
   const path = [
+    "public",
     "api",
     "v1",
     "projects",
-    encodeURIComponent(config.projectId),
+    encodeURIComponent(config.project),
     "resources",
-    encodeURIComponent(config.resourceKind),
-    encodeURIComponent(config.resourceId),
+    encodeURIComponent(config.resource),
     "port-forwards",
   ].join("/");
   const response = await fetchImplementation(`${config.baseUrl}/${path}`, {
@@ -43,16 +44,20 @@ async function createPortForward(config, fetchImplementation = fetch) {
   const ticket = body?.ticket;
   const websocketUrl = body?.instructions?.websocketUrl;
   const expiresAt = body?.expiresAt;
+  const resourceKind = body?.resourceKind;
   if (
     typeof ticket !== "string" ||
     !ticket.startsWith("pft_") ||
     !validWebSocketUrl(websocketUrl) ||
     typeof expiresAt !== "string" ||
-    !expiresAt
+    !expiresAt ||
+    body?.project !== config.project ||
+    body?.resource !== config.resource ||
+    !SUPPORTED_RESOURCE_KINDS.has(resourceKind)
   ) {
     throw new Error("platformd returned an invalid port forward response");
   }
-  return { ticket, websocketUrl, expiresAt };
+  return { ticket, websocketUrl, expiresAt, resourceKind };
 }
 
 async function downloadForward(config, options = {}) {

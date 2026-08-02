@@ -16,9 +16,8 @@ jobs:
         with:
           url: ${{ secrets.PLATFORMD_URL }}
           token: ${{ secrets.PLATFORMD_TOKEN }}
-          project-id: my-project
-          resource-kind: postgres
-          resource-id: database
+          project: my-project
+          resource: database
           port: 5432
           local-port: 15432
           connection-url: ${{ secrets.POSTGRES_URL }}
@@ -32,19 +31,20 @@ The action downloads the matching `platformd-forward` release, verifies it
 against the release `SHA256SUMS`, creates a temporary ticket, starts the tunnel,
 and stops the helper automatically at the end of the job.
 
-`PLATFORMD_URL` must be the HTTPS origin of the platformd automation API.
-`PLATFORMD_TOKEN` must be an admin token allowed to access the selected project.
-Pass secrets through GitHub Actions secrets, not literal workflow values.
+`PLATFORMD_URL` must be the HTTPS origin of the platformd admin hostname.
+Cloudflare Access must bypass `/public/*` on that hostname. The action
+authenticates to the public API with `PLATFORMD_TOKEN`, which must be an admin
+API token allowed to access the selected project. Pass secrets through GitHub
+Actions secrets, not literal workflow values.
 
 ## Inputs
 
 | Input | Required | Default | Description |
 | --- | --- | --- | --- |
-| `url` | yes | | platformd automation API HTTPS origin |
+| `url` | yes | | platformd admin hostname HTTPS origin |
 | `token` | yes | | platformd admin API token |
-| `project-id` | yes | | target project |
-| `resource-kind` | yes | | `service`, `postgres`, or `redis` |
-| `resource-id` | yes | | target resource |
+| `project` | yes | | target project name |
+| `resource` | yes | | target resource name; platformd detects its kind |
 | `port` | yes | | target TCP port |
 | `local-port` | no | target port | localhost TCP port |
 | `expires-in-seconds` | no | `3600` | ticket lifetime, from 60 to 28800 seconds |

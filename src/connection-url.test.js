@@ -32,6 +32,27 @@ test("preserves Redis TLS and selects the configured environment", () => {
   );
 });
 
+test("selects the standard environment from the detected resource kind", () => {
+  assert.equal(
+    forwardedConnection({
+      resourceKind: "postgres",
+      localPort: 15432,
+      connectionEnv: "",
+      connectionUrl: "postgres://database/app",
+    }).environment,
+    "POSTGRES_URL",
+  );
+  assert.equal(
+    forwardedConnection({
+      resourceKind: "redis",
+      localPort: 16379,
+      connectionEnv: "",
+      connectionUrl: "redis://cache/0",
+    }).environment,
+    "REDIS_URL",
+  );
+});
+
 test("rejects a connection URL for the wrong resource protocol", () => {
   assert.throws(
     () =>
@@ -42,5 +63,18 @@ test("rejects a connection URL for the wrong resource protocol", () => {
         connectionUrl: "redis://database:6379",
       }),
     /must use postgres/,
+  );
+});
+
+test("rejects connection URL export for a detected service", () => {
+  assert.throws(
+    () =>
+      forwardedConnection({
+        resourceKind: "service",
+        localPort: 18080,
+        connectionEnv: "SERVICE_URL",
+        connectionUrl: "tcp://service:8080",
+      }),
+    /supported only for postgres and redis/,
   );
 });
